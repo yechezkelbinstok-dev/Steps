@@ -20,7 +20,9 @@ object NightScores {
     fun of(nights: List<SleepNight>, entries: Map<LocalDate, ScoreEntry>, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, NightScore> {
         val estimates = nights.associate { it.wakeDate(zone) to SleepScore.estimate(it) }
         // A night still shown is estimated afresh; an older one by the estimate kept from when it was.
-        val pairs = entries.values.sortedBy { it.date }.mapNotNull { e -> (estimates[e.date] ?: e.estimate)?.let { it to e.score } }
+        // Only nights Google scored the current way: its earlier way scored some quite differently.
+        val pairs = entries.values.filter { it.date >= SleepScore.CURRENT_SINCE }.sortedBy { it.date }
+            .mapNotNull { e -> (estimates[e.date] ?: e.estimate)?.let { it to e.score } }
         val calibration = ScoreCalibration.fit(pairs)
         return nights.mapNotNull { night ->
             val date = night.wakeDate(zone)

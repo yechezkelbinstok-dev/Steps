@@ -45,32 +45,45 @@ class NightScoresTest {
         assertFalse(scores.getValue(oct13).fromGoogle)
     }
 
+    private val oct20 = LocalDate.of(2026, 10, 20)
+    private val nov2 = LocalDate.of(2026, 11, 2)
+    private val nov3 = LocalDate.of(2026, 11, 3)
+
     @Test
     fun estimatesLearnFromEnteredScores() {
-        val nights = listOf(night(oct15), night(oct14))
+        val nights = listOf(night(nov3), night(nov2))
         val raw = SleepScore.estimate(nights[0])!!
         // Google scored a similar night 10 below what the app estimated for it.
-        val entries = mapOf(oct14 to ScoreEntry(oct14, SleepScore.estimate(nights[1])!! - 10, null))
-        assertEquals(raw - 10, NightScores.of(nights, entries, zone).getValue(oct15).value)
+        val entries = mapOf(nov2 to ScoreEntry(nov2, SleepScore.estimate(nights[1])!! - 10, null))
+        assertEquals(raw - 10, NightScores.of(nights, entries, zone).getValue(nov3).value)
         // Without any, the raw estimate.
-        assertEquals(raw, NightScores.of(nights, emptyMap(), zone).getValue(oct15).value)
+        assertEquals(raw, NightScores.of(nights, emptyMap(), zone).getValue(nov3).value)
+    }
+
+    @Test
+    fun googlesEarlierWayOfScoringIsNotLearnedFrom() {
+        // Up to Oct 14 Google scored nights its earlier way: a score from then teaches nothing.
+        val nights = listOf(night(nov3), night(oct14))
+        val raw = SleepScore.estimate(nights[0])!!
+        val entries = mapOf(oct14 to ScoreEntry(oct14, SleepScore.estimate(nights[1])!! - 10, null))
+        assertEquals(raw, NightScores.of(nights, entries, zone).getValue(nov3).value)
+        assertEquals(oct15, SleepScore.CURRENT_SINCE)
     }
 
     @Test
     fun aNightShownIsEstimatedAfreshAndAnOlderOneByItsKeptEstimate() {
-        val nights = listOf(night(oct15), night(oct14))
+        val nights = listOf(night(nov3), night(nov2))
         val raw = SleepScore.estimate(nights[0])!!
         val fresh = SleepScore.estimate(nights[1])!!
-        val sep14 = LocalDate.of(2026, 9, 14)
         val entries = mapOf(
             // Kept from an older way of estimating: the fresh estimate is used instead.
-            oct14 to ScoreEntry(oct14, fresh - 6, fresh + 20),
+            nov2 to ScoreEntry(nov2, fresh - 6, fresh + 20),
             // Not shown any more: its kept estimate is all there is.
-            sep14 to ScoreEntry(sep14, 70, 76),
+            oct20 to ScoreEntry(oct20, 70, 76),
         )
         // Both say Google scores 6 below the estimate.
-        assertEquals(raw - 6, NightScores.of(nights, entries, zone).getValue(oct15).value)
-        assertNull("only nights shown get a score", NightScores.of(nights, entries, zone)[sep14])
+        assertEquals(raw - 6, NightScores.of(nights, entries, zone).getValue(nov3).value)
+        assertNull("only nights shown get a score", NightScores.of(nights, entries, zone)[oct20])
     }
 
     @Test

@@ -13,8 +13,12 @@ class SeedScoresTest {
     @Test
     fun aFreshInstallGetsEveryScoreSentOver() {
         val (entries, added) = withSeedScores(emptyMap(), added = null, firstBatchAdded = false)!!
-        assertEquals(31, entries.size)
+        assertEquals(42, entries.size)
         assertEquals(77, entries.getValue(date(9, 14)).score)
+        assertEquals(74, entries.getValue(date(12, 1)).score)
+        assertEquals(60, entries.getValue(date(11, 17)).score)
+        assertFalse("half a night Google scored", date(11, 19) in entries)
+        assertFalse("someone else's sleep", date(11, 20) in entries)
         assertEquals(84, entries.getValue(date(11, 10)).score)
         assertEquals(82, entries.getValue(date(11, 16)).score)
         assertEquals(78, entries.getValue(date(11, 1)).score)
@@ -41,8 +45,8 @@ class SeedScoresTest {
         assertEquals(ScoreEntry(date(10, 18), 71, 74), entries.getValue(date(10, 18)))
         assertEquals(61, entries.getValue(date(10, 12)).score)
         assertEquals(66, entries.getValue(date(9, 15)).score)
-        assertEquals(3 + 27, entries.size)
-        assertEquals(31, added.size)
+        assertEquals(3 + 38, entries.size)
+        assertEquals(42, added.size)
     }
 
     @Test

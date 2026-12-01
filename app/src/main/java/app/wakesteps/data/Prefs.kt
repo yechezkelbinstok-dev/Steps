@@ -163,6 +163,20 @@ private val SEED_SCORES = mapOf(
     // The sixth, on Nov 16: Nov 16 from 2:28 to 10:28 AM, and Nov 10 from 8:32 AM to 5:05 PM.
     LocalDate.of(2026, 11, 16) to 82,
     LocalDate.of(2026, 11, 10) to 84,
+    // The seventh, on Dec 1, as Google Health's sleep page has them (its Coach read them off twice,
+    // checked against four screenshots). Not Nov 19 (Google scored half the night the user joined)
+    // or Nov 20 (someone else's sleep).
+    LocalDate.of(2026, 11, 17) to 60,
+    LocalDate.of(2026, 11, 18) to 78,
+    LocalDate.of(2026, 11, 22) to 70,
+    LocalDate.of(2026, 11, 23) to 82,
+    LocalDate.of(2026, 11, 24) to 68,
+    LocalDate.of(2026, 11, 25) to 74,
+    LocalDate.of(2026, 11, 26) to 68,
+    LocalDate.of(2026, 11, 27) to 85,
+    LocalDate.of(2026, 11, 29) to 85,
+    LocalDate.of(2026, 11, 30) to 82,
+    LocalDate.of(2026, 12, 1) to 74,
 )
 
 /** Nights the user asked to be taken down, by the morning they ended: Nov 8, 2026 (the band's battery ran out). */

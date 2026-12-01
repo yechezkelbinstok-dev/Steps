@@ -1,5 +1,6 @@
 package app.wakesteps.core
 
+import java.time.LocalDate
 import kotlin.math.roundToInt
 
 /** Google's rating bands for a sleep score. */
@@ -11,39 +12,87 @@ enum class SleepRating(val from: Int) {
     }
 }
 
-/** The six things Google's sleep score weighs, in the order its app lists them, with how much each counts (out of 1). */
+/**
+ * The six things Google's sleep page lists for a night, in the order its app lists them, with how
+ * much of the estimate each carries (out of 1). Fitted to Google's own scores, only how long you
+ * slept, how restless you were and how long you were woken move it; time to sound sleep, sound
+ * sleep and full awakenings (0) are shown as Google shows them.
+ */
 enum class ScoreFactor(val weight: Float) {
-    DURATION(0.40f),
-    TIME_TO_SOUND_SLEEP(0.08f),
-    SOUND_SLEEP(0.20f),
-    RESTLESSNESS(0.12f),
-    FULL_AWAKENINGS(0.10f),
-    INTERRUPTIONS(0.10f),
+    DURATION(0.60f),
+    TIME_TO_SOUND_SLEEP(0f),
+    SOUND_SLEEP(0f),
+    RESTLESSNESS(0.18f),
+    FULL_AWAKENINGS(0f),
+    INTERRUPTIONS(0.22f),
 }
 
 /**
  * How one factor went: its measure (minutes, or a count) and how well it did, from 0 (poorly) to
  * 1 (as good as it gets). Not [measured] means it stands in for a measure the app couldn't take
- * (sound sleep without heart rate): good enough for the estimate, not to show.
+ * (sound sleep without heart rate): good enough to show roughly, not to show as measured.
  */
 data class ScorePart(val factor: ScoreFactor, val minutes: Long, val count: Int, val quality: Float, val measured: Boolean = true)
 
 /**
- * An estimate of Google's sleep score from the same six factors its app lists: how long you slept,
- * how quickly you reached steady sleep, how much steady sleep you got, how restless you were, how
- * often you fully woke up, and how long those wake-ups lasted. Google also uses heart rate and
- * targets for your age and sex, and doesn't publish its weights, so this is an estimate;
- * [ScoreCalibration] pulls it towards the real scores the user enters.
+ * An estimate of Google's sleep score, fitted to Google's own scores and figures for the 35 nights
+ * it scored the current way (Oct 15 to Dec 1, 2026): within 2 points of Google on 94% of them
+ * when each is left out of the fit and checked against it, and on the nose on about a third.
+ *
+ * - How long you slept: about 1.5 points for every 10 minutes asleep up to 7 hours, about 0.4
+ *   after. Google: "the longer you sleep, the higher your score."
+ * - Any wake-up long enough to count as an interruption (over 5 minutes): 1.9 points, and 5.5
+ *   more under 7½ hours asleep (a long night shrugs one off; a shorter one doesn't), then a
+ *   point for every 10 minutes awake in them (up to an hour and a half).
+ * - Restlessness, as a share of the time asleep (Google judges it by "how much sleep you
+ *   actually got"): 1.3 points for every 1%.
+ *
+ * Time to sound sleep and sound sleep made no difference Google's scores showed, so they don't
+ * move it. Google's earlier way (to Oct 14: four quality items, not five) scored some nights quite
+ * differently. [ScoreCalibration] corrects for how the app's own measures run against Google's.
  *
  * Like Google, there's no score for a night without stages.
  */
 object SleepScore {
 
     /**
-     * Bumped whenever the estimates change meaning (2: sound sleep from heart rate), so the
-     * estimates kept beside entered scores are worked out again rather than learnt from as they were.
+     * Bumped whenever the estimates change meaning (2: sound sleep from heart rate; 4: the formula
+     * fitted to Google's scores), so the estimates kept beside entered scores are worked out again
+     * rather than learnt from as they were.
      */
-    const val MODEL = 3
+    const val MODEL = 4
+
+    /** From this morning on Google scores nights the current way; the estimates learn only from those. */
+    val CURRENT_SINCE: LocalDate = LocalDate.of(2026, 10, 15)
+
+    private const val BASE = 27.41
+    private const val PER_MINUTE = 0.1467
+    private const val PER_MINUTE_AFTER = 0.0403
+    private const val SEVEN_HOURS = 420L
+    private const val INTERRUPTED = 1.88
+    private const val INTERRUPTED_SHORT = 5.52
+    private const val SHORT_NIGHT = 450L
+    private const val PER_MINUTE_INTERRUPTED = 0.0942
+    private const val MOST_MINUTES_INTERRUPTED = 90L
+    private const val RESTLESS_SHARE = 128.08
+    private const val MOST_RESTLESS_SHARE = 0.15
+
+    /** What [asleep] minutes asleep earn, before anything is taken off. */
+    fun duration(asleep: Long): Double =
+        BASE + PER_MINUTE * minOf(asleep, SEVEN_HOURS) + PER_MINUTE_AFTER * maxOf(0L, asleep - SEVEN_HOURS)
+
+    /** What [interrupted] minutes of wake-ups cost a night of [asleep] minutes asleep. */
+    fun interruptionCost(asleep: Long, interrupted: Long): Double =
+        if (interrupted <= 0) 0.0 else INTERRUPTED + (if (asleep < SHORT_NIGHT) INTERRUPTED_SHORT else 0.0) +
+            PER_MINUTE_INTERRUPTED * minOf(interrupted, MOST_MINUTES_INTERRUPTED)
+
+    /** What [restless] minutes of restlessness cost a night of [asleep] minutes asleep. */
+    fun restlessCost(asleep: Long, restless: Long): Double =
+        RESTLESS_SHARE * (restless.toDouble() / asleep.coerceAtLeast(1)).coerceAtMost(MOST_RESTLESS_SHARE)
+
+    /** The estimate from Google's own measures, 0 to 100. */
+    fun estimate(asleep: Long, restless: Long, interrupted: Long): Int =
+        (duration(asleep) - interruptionCost(asleep, interrupted) - restlessCost(asleep, restless)).roundToInt().coerceIn(0, 100)
 
     /**
      * How each factor went. With [google]'s own figures for the night, those stand in for the
@@ -58,24 +107,34 @@ object SleepScore {
         val awakenings = night.fullAwakenings
         val interrupted = (google?.interruptions ?: night.interruptions).toMinutes()
         val measured = google != null || night.soundMeasured
+        // Each counted factor lit as far as it kept its points: 3 hours to 10 asleep, and what
+        // restlessness and wake-ups took of the most they could.
+        val slept = ((duration(asleep) - duration(180)) / (duration(600) - duration(180))).toFloat()
+        val mostInterruption = INTERRUPTED + INTERRUPTED_SHORT + PER_MINUTE_INTERRUPTED * MOST_MINUTES_INTERRUPTED
         return listOf(
-            // 3 hours earns nothing, 8½ hours full marks.
-            ScorePart(ScoreFactor.DURATION, asleep, 0, ramp(asleep, 180, 510)),
-            // Within 5 minutes is ideal; 45 or more earns nothing.
+            ScorePart(ScoreFactor.DURATION, asleep, 0, slept.coerceIn(0f, 1f)),
+            // Shown as Google's ranges have them: within 5 minutes is ideal, 45 or more poor.
             ScorePart(ScoreFactor.TIME_TO_SOUND_SLEEP, toSound, 0, 1f - ramp(toSound, 5, 45), measured),
-            // An hour earns nothing, four full marks.
+            // An hour poor, four full.
             ScorePart(ScoreFactor.SOUND_SLEEP, sound, 0, ramp(sound, 60, 240), measured),
-            // As a share of the night: none is ideal, 15% earns nothing.
-            ScorePart(ScoreFactor.RESTLESSNESS, restless, night.restlessMoments, 1f - (restless.toFloat() / asleep.coerceAtLeast(1) / 0.15f).coerceIn(0f, 1f)),
+            ScorePart(
+                ScoreFactor.RESTLESSNESS, restless, night.restlessMoments,
+                (1 - restlessCost(asleep, restless) / (RESTLESS_SHARE * MOST_RESTLESS_SHARE)).toFloat().coerceIn(0f, 1f),
+            ),
             // "Zero is ideal, but fewer than two is considered good for most people."
             ScorePart(ScoreFactor.FULL_AWAKENINGS, 0, awakenings, listOf(1f, 0.85f, 0.7f, 0.5f, 0.35f).getOrElse(awakenings) { 0.2f }),
-            ScorePart(ScoreFactor.INTERRUPTIONS, interrupted, awakenings, 1f - ramp(interrupted, 0, 45)),
+            ScorePart(
+                ScoreFactor.INTERRUPTIONS, interrupted, awakenings,
+                (1 - interruptionCost(asleep, interrupted) / mostInterruption).toFloat().coerceIn(0f, 1f),
+            ),
         )
     }
 
-    /** The estimate, 0 to 100, before any calibration; null without stages. */
-    fun estimate(night: SleepNight): Int? =
-        parts(night)?.sumOf { (it.factor.weight * it.quality * 100).toDouble() }?.roundToInt()?.coerceIn(0, 100)
+    /** The estimate, 0 to 100, before any calibration, from the app's own measures; null without stages. */
+    fun estimate(night: SleepNight): Int? {
+        if (!night.staged) return null
+        return estimate(night.asleep.toMinutes(), night.time(SleepStage.RESTLESS).toMinutes(), night.interruptions.toMinutes())
+    }
 
     /** 0 at [from] or below, 1 at [to] or above, straight in between. */
     private fun ramp(value: Long, from: Long, to: Long): Float = ((value - from).toFloat() / (to - from)).coerceIn(0f, 1f)

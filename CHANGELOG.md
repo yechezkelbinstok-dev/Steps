@@ -4,10 +4,24 @@ Builds before 1.3 were briefly labelled 1.0 and 2.0–2.3. They were renumbered 
 internal `versionCode` kept increasing throughout (1–6), so each build installs over the previous
 one. From 1.4 on it's the version without the dot: 1.4 → 104, 1.5 → 105, 1.10 → 110. Small updates
 get a patch number from 1.12.1 on, with two digits each for minor and patch: 1.12.1 → 11201,
-1.13 → 11300, 1.13.1 → 11301, 1.13.2 → 11302, 1.14 → 11400, 1.14.1 → 11401, 1.15 → 11500, 1.15.1 → 11501, 1.16 → 11600, 1.17 → 11700, 1.18 → 11800, 1.19 → 11900, 1.19.1 → 11901, 1.19.2 → 11902, 1.19.3 → 11903, 1.19.4 → 11904, 1.20 → 12000, 1.20.1 → 12001, 1.20.2 → 12002, 1.20.3 → 12003, 1.20.4 → 12004, 1.20.5 → 12005, 1.20.6 → 12006, 1.21 → 12100, 1.21.1 → 12101. Builds that
+1.13 → 11300, 1.13.1 → 11301, 1.13.2 → 11302, 1.14 → 11400, 1.14.1 → 11401, 1.15 → 11500, 1.15.1 → 11501, 1.16 → 11600, 1.17 → 11700, 1.18 → 11800, 1.19 → 11900, 1.19.1 → 11901, 1.19.2 → 11902, 1.19.3 → 11903, 1.19.4 → 11904, 1.20 → 12000, 1.20.1 → 12001, 1.20.2 → 12002, 1.20.3 → 12003, 1.20.4 → 12004, 1.20.5 → 12005, 1.20.6 → 12006, 1.21 → 12100, 1.21.1 → 12101, 1.22 → 12200. Builds that
 were sent but never installed are folded into the next number (1.8 includes two builds briefly
 labelled 1.8 and 1.9; 1.11 includes four, two of them briefly labelled 1.12, not the 1.12 below;
 1.16 includes one briefly labelled 1.16.1; 1.19.3 one briefly labelled 1.19.4, not the 1.19.4 below).
+
+## 1.22
+- **The sleep score is estimated Google's way.** The formula is fitted to Google's own scores and
+  figures for every night it scored the current way, Oct 15 to Dec 1 (35 nights): from Google's
+  figures it lands within 2 points of Google's score on 33 of them and exactly on it on 13; the
+  old estimate managed 9 within 2. What Google's scores show matters: how long you slept, by far
+  the most; any wake-up long enough to count as an interruption, which costs a night under 7½
+  hours much more than a longer one; how long those wake-ups were; and restlessness as a share of
+  your sleep. Time to sound sleep and sound sleep made no difference, so "Behind the score" shows
+  them (and full awakenings) dimmed, and its bar is just duration, restlessness and interruptions.
+- The estimates learn how the app's own measures run against Google's only from nights Google
+  scored the current way: up to Oct 14 it scored nights its earlier way, some quite differently.
+- Google's scores and figures for 11 more nights (Nov 17 to Dec 1), and Google's page values for
+  7 nights stored a minute off. Not Nov 19 (Google scored half the night you joined) or Nov 20.
 
 ## 1.21.1
 - Heart rate zooms in all the way to every second: keep pinching (or tapping +) down to half a

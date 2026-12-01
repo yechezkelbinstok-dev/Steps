@@ -89,11 +89,48 @@ class SleepScoreTest {
         val whole = SleepNights.build(SleepSpan(at(0), at(550)), listOf(sleepBetween(0, 550)))
         val half = SleepNights.build(SleepSpan(at(656), at(943)), listOf(second))
         val parts = SleepScore.parts(split)!!
-        assertEquals(1f, parts.first { it.factor == ScoreFactor.DURATION }.quality, 0f)
-        assertEquals(0f, parts.first { it.factor == ScoreFactor.INTERRUPTIONS }.quality, 0f)
+        val wholeParts = SleepScore.parts(whole)!!
+        fun SleepNight.minutesAsleep() = asleep.toMinutes()
+        assertEquals(whole.minutesAsleep().toDouble(), split.minutesAsleep().toDouble(), 15.0)
+        assertTrue(parts.first { it.factor == ScoreFactor.DURATION }.quality >= wholeParts.first { it.factor == ScoreFactor.DURATION }.quality - 0.05f)
+        assertTrue(parts.first { it.factor == ScoreFactor.INTERRUPTIONS }.quality < wholeParts.first { it.factor == ScoreFactor.INTERRUPTIONS }.quality)
         val splitScore = SleepScore.estimate(split)!!
         assertTrue("got $splitScore against ${SleepScore.estimate(whole)}", splitScore < SleepScore.estimate(whole)!!)
         assertTrue("got $splitScore against ${SleepScore.estimate(half)}", splitScore >= SleepScore.estimate(half)!! + 20)
+    }
+
+    /**
+     * Google's own scores for the 35 nights it scored the current way (Oct 15 to Dec 1, 2026), with
+     * its own figures for them: minutes asleep, restless, and awake in interruptions.
+     */
+    private val googles = listOf(
+        Triple(270L, 14L, 9L) to 52, Triple(443L, 35L, 10L) to 71, Triple(412L, 20L, 11L) to 72, Triple(318L, 22L, 0L) to 66,
+        Triple(543L, 34L, 24L) to 83, Triple(428L, 25L, 0L) to 82, Triple(573L, 26L, 10L) to 86, Triple(410L, 16L, 7L) to 74,
+        Triple(409L, 22L, 0L) to 81, Triple(346L, 19L, 0L) to 70, Triple(469L, 22L, 9L) to 83, Triple(499L, 24L, 7L) to 84,
+        Triple(249L, 14L, 0L) to 56, Triple(489L, 33L, 15L) to 78, Triple(589L, 35L, 0L) to 89, Triple(429L, 22L, 5L) to 73,
+        Triple(379L, 14L, 0L) to 78, Triple(528L, 27L, 0L) to 87, Triple(352L, 15L, 0L) to 74, Triple(478L, 24L, 0L) to 84,
+        Triple(504L, 27L, 6L) to 84, Triple(472L, 28L, 5L) to 82, Triple(320L, 14L, 6L) to 60, Triple(522L, 22L, 72L) to 78,
+        Triple(277L, 21L, 5L) to 49, Triple(231L, 16L, 28L) to 44, Triple(394L, 21L, 48L) to 70, Triple(508L, 35L, 17L) to 82,
+        Triple(317L, 15L, 0L) to 68, Triple(401L, 16L, 6L) to 74, Triple(421L, 33L, 44L) to 68, Triple(492L, 27L, 0L) to 85,
+        Triple(589L, 29L, 32L) to 85, Triple(502L, 32L, 5L) to 82, Triple(530L, 37L, 60L) to 74,
+    )
+
+    @Test
+    fun matchesGooglesScoresFromItsOwnFigures() {
+        val misses = googles.map { (figures, score) -> SleepScore.estimate(figures.first, figures.second, figures.third) - score }
+        assertEquals(35, misses.size)
+        assertTrue("exact on ${misses.count { it == 0 }}", misses.count { it == 0 } >= 13)
+        assertTrue("within a point on ${misses.count { kotlin.math.abs(it) <= 1 }}", misses.count { kotlin.math.abs(it) <= 1 } >= 29)
+        assertTrue("within two on ${misses.count { kotlin.math.abs(it) <= 2 }}", misses.count { kotlin.math.abs(it) <= 2 } >= 33)
+        assertTrue("never more than 4 out", misses.all { kotlin.math.abs(it) <= 4 })
+    }
+
+    @Test
+    fun aWakeUpCostsAShortNightMoreThanALongOne() {
+        // Nov 3 (7h 9m asleep, 5 minutes of wake-up) and Nov 16 (7h 52m, 5 minutes): 9 and 2 points.
+        val short = SleepScore.estimate(429, 22, 0) - SleepScore.estimate(429, 22, 5)
+        val long = SleepScore.estimate(472, 28, 0) - SleepScore.estimate(472, 28, 5)
+        assertTrue("short $short, long $long", short >= 7 && long <= 3)
     }
 
     @Test

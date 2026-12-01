@@ -62,6 +62,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -539,12 +540,18 @@ private fun ScoreFactors(parts: List<ScorePart>, modifier: Modifier) {
     Panel(modifier.fillMaxWidth()) {
         Eyebrow(stringResource(R.string.sleep_score_factors))
         Spacer(Modifier.height(16.dp))
-        ScoreBar(ordered, Modifier.fillMaxWidth().height(12.dp))
+        // The bar is what makes up the score; the factors that don't move it are tiles only, dimmed.
+        ScoreBar(ordered.filter { it.factor.weight > 0f }, Modifier.fillMaxWidth().height(12.dp))
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ordered.chunked(2).forEachIndexed { row, pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEachIndexed { i, part -> FactorTile(part, delayMillis = 300 + (row * 2 + i) * 70, modifier = Modifier.weight(1f)) }
+                    pair.forEachIndexed { i, part ->
+                        FactorTile(
+                            part, delayMillis = 300 + (row * 2 + i) * 70,
+                            modifier = Modifier.weight(1f).alpha(if (part.factor.weight > 0f) 1f else 0.55f),
+                        )
+                    }
                 }
             }
         }

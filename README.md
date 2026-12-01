@@ -177,12 +177,18 @@ can scrub, and the last 7 nights. Stages come from Google Health when it's conne
 from Health Connect. Naps are on their day's page: each opens like a night, with its stages.
 
 * **Sleep score.** Google Health doesn't share its sleep score with other apps, so the app
-  estimates it from the six things Google says it weighs (duration, time to sound sleep, sound
-  sleep, restlessness, full awakenings, interruptions) and rates it the same way (Excellent 90+,
-  Good 80+, Fair 60+, Poor). Tap the score to enter the one Google Health gave a night; entered
-  scores are shown as they are, and the estimates learn from them (with fewer than 4 just an
-  offset, then a line held close to 1:1, from the latest 30). Like Google, no score for a night
-  without stages.
+  estimates it, with a formula fitted to Google's own scores and figures for the 35 nights it
+  scored the current way (Oct 15 to Dec 1, 2026): how long you slept (about 1.5 points per 10
+  minutes up to 7 hours, 0.4 after), any interruption (1.9 points, 5.5 more under 7½ hours
+  asleep, and a point per 10 minutes awake in them), and restlessness as a share of the time
+  asleep (1.3 points per 1%). From Google's own figures it lands within 2 points of Google's
+  score on 33 of the 35 nights and on it exactly on 13; time to sound sleep and sound sleep made
+  no difference Google's scores showed, so "Behind the score" shows them dimmed. It's rated the
+  same way (Excellent 90+, Good 80+, Fair 60+, Poor). Tap the score to enter the one Google Health
+  gave a night; entered scores are shown as they are, and the estimates learn from them how the
+  app's own measures run against Google's (with fewer than 4 just an offset, then a line held
+  close to 1:1, from the latest 30, only nights from Oct 15 on: Google scored earlier ones its
+  earlier way). Like Google, no score for a night without stages.
 * **Sound sleep** is measured the way Google describes it, from heart rate: the stretches of
   light, deep or REM sleep with a low, steady heart rate. Time to sound sleep runs to the first
   of them. Google doesn't publish its thresholds, so the app learns them from nights where it has
