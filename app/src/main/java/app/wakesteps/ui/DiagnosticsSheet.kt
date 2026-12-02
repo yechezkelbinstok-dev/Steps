@@ -46,9 +46,21 @@ import app.wakesteps.ui.theme.Palette
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiagnosticsSheet(onDone: () -> Unit) {
+fun DiagnosticsSheet(onDone: () -> Unit, scoreCheck: (suspend () -> String)? = null) {
     val context = LocalContext.current
-    val report by produceState<String?>(null) { value = Diagnostics.collect(context.app) }
+    // Each night's sleep score, Google's beside the app's, first; then the rest.
+    val report by produceState<String?>(null) {
+        val scores = scoreCheck?.let { check ->
+            try {
+                check()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+        }
+        value = listOfNotNull(scores, Diagnostics.collect(context.app)).joinToString("\n")
+    }
     ModalBottomSheet(onDismissRequest = onDone, containerColor = Palette.cardHigh) {
         Column(
             Modifier

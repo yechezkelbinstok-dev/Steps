@@ -417,7 +417,7 @@ private fun App(vm: MainViewModel) {
         )
         adjusting?.let { day -> AdjustDaySheet(day, overrides, vm, onDone = { adjusting = null }) }
         if (showSyncLog) SyncLogSheet(syncLog, onDone = { showSyncLog = false })
-        if (showDiagnostics) DiagnosticsSheet(onDone = { showDiagnostics = false })
+        if (showDiagnostics) DiagnosticsSheet(onDone = { showDiagnostics = false }, scoreCheck = vm::scoreCheck)
         editingScore?.let { night ->
             ScoreSheet(
                 night, scores[night.wakeDate()],

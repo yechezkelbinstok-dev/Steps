@@ -49,7 +49,8 @@ data class ScorePart(val factor: ScoreFactor, val minutes: Long, val count: Int,
  *
  * Time to sound sleep and sound sleep made no difference Google's scores showed, so they don't
  * move it. Google's earlier way (to Oct 14: four quality items, not five) scored some nights quite
- * differently. [ScoreCalibration] corrects for how the app's own measures run against Google's.
+ * differently. The estimate is the formula's as it stands: it isn't shifted by the scores entered,
+ * which (fitted to Google's own figures) would only spread one night's measuring error over all.
  *
  * Like Google, there's no score for a night without stages.
  */
@@ -140,37 +141,7 @@ object SleepScore {
     private fun ramp(value: Long, from: Long, to: Long): Float = ((value - from).toFloat() / (to - from)).coerceIn(0f, 1f)
 }
 
-/**
- * Learns how the estimates compare with the real scores the user entered, and corrects for it:
- * with a few scores just an offset (the estimates run 6 high, say), from [LINE_FROM] on a full
- * line, with its slope held near 1 so a handful of nights can't bend it wildly.
- */
-data class ScoreCalibration(val slope: Double, val offset: Double) {
-
-    fun apply(estimate: Int): Int = (slope * estimate + offset).roundToInt().coerceIn(0, 100)
-
-    companion object {
-        val NONE = ScoreCalibration(1.0, 0.0)
-        private const val LINE_FROM = 4
-
-        /** Learns from the most recent (estimate, real score) pairs. */
-        fun fit(pairs: List<Pair<Int, Int>>): ScoreCalibration {
-            val recent = pairs.takeLast(30)
-            if (recent.isEmpty()) return NONE
-            val mx = recent.map { it.first.toDouble() }.average()
-            val my = recent.map { it.second.toDouble() }.average()
-            if (recent.size < LINE_FROM) return ScoreCalibration(1.0, my - mx)
-            val sxx = recent.sumOf { (it.first - mx) * (it.first - mx) }
-            val sxy = recent.sumOf { (it.first - mx) * (it.second - my) }
-            // Pull the slope towards 1, more so when the estimates barely vary.
-            val pull = 400.0
-            val slope = ((sxy + pull) / (sxx + pull)).coerceIn(0.6, 1.6)
-            return ScoreCalibration(slope, my - slope * mx)
-        }
-    }
-}
-
-/** A night's score as shown: the user's real one when entered, else the calibrated estimate. */
+/** A night's score as shown: the user's real one when entered, else the estimate. */
 data class NightScore(val value: Int, val fromGoogle: Boolean) {
     val rating: SleepRating get() = SleepRating.of(value)
 }

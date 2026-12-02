@@ -146,19 +146,4 @@ class SleepScoreTest {
         val plain = SleepNights.build(SleepSpan(at(0), at(420)), listOf(SleepSession(at(0), at(420))))
         assertNull(SleepScore.estimate(plain))
     }
-
-    @Test
-    fun learnsFromRealScores() {
-        assertEquals(ScoreCalibration.NONE, ScoreCalibration.fit(emptyList()))
-        // A couple of scores: just an offset.
-        val few = ScoreCalibration.fit(listOf(80 to 74, 70 to 62))
-        assertEquals(1.0, few.slope, 0.0)
-        assertEquals(-7.0, few.offset, 0.001)
-        assertEquals(68, few.apply(75))
-        // Enough for a line: the estimates run 5 high across the board.
-        val many = ScoreCalibration.fit(listOf(90 to 85, 60 to 55, 75 to 70, 50 to 45, 85 to 80))
-        assertEquals(65, many.apply(70))
-        // It never leaves 0 to 100.
-        assertEquals(100, ScoreCalibration(1.0, 20.0).apply(95))
-    }
 }

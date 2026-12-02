@@ -185,10 +185,12 @@ from Health Connect. Naps are on their day's page: each opens like a night, with
   score on 33 of the 35 nights and on it exactly on 13; time to sound sleep and sound sleep made
   no difference Google's scores showed, so "Behind the score" shows them dimmed. It's rated the
   same way (Excellent 90+, Good 80+, Fair 60+, Poor). Tap the score to enter the one Google Health
-  gave a night; entered scores are shown as they are, and the estimates learn from them how the
-  app's own measures run against Google's (with fewer than 4 just an offset, then a line held
-  close to 1:1, from the latest 30, only nights from Oct 15 on: Google scored earlier ones its
-  earlier way). Like Google, no score for a night without stages.
+  gave a night; entered scores are shown as they are. The estimate isn't shifted by them: the
+  formula is already fitted to Google's scores, and a night the app measured differently from
+  Google would only drag every other night along with it. Settings → Diagnostics starts with
+  each night Google scored (Oct 15 on): its score, the app's estimate, and the app's own minutes
+  asleep, restless and interrupted and its wake-ups, to copy and compare with Google's. Like
+  Google, no score for a night without stages.
 * **Sound sleep** is measured the way Google describes it, from heart rate: the stretches of
   light, deep or REM sleep with a low, steady heart rate. Time to sound sleep runs to the first
   of them. Google doesn't publish its thresholds, so the app learns them from nights where it has

@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import app.wakesteps.R
 import app.wakesteps.app
 import app.wakesteps.core.DayWindow
+import app.wakesteps.core.Format
 import app.wakesteps.core.HeartDay
 import app.wakesteps.core.HeartPoint
 import app.wakesteps.core.NightScore
@@ -18,6 +19,7 @@ import app.wakesteps.core.RestBlock
 import app.wakesteps.core.SleepNight
 import app.wakesteps.core.SleepScore
 import app.wakesteps.core.SleepSpan
+import app.wakesteps.core.SleepStage
 import app.wakesteps.core.SoundRules
 import app.wakesteps.data.AppRelease
 import app.wakesteps.data.AppSettings
@@ -303,7 +305,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Whether this run of the app has looked up the older nights that scores were entered for. */
-    private var olderNightsRead = false
 
     fun reload() {
         reloadJob?.cancel()
@@ -413,20 +414,46 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // the nights already on screen stay.
         showNights(nights)
         _state.update { it.copy(nightsLoaded = true) }
-        // Keep each estimate beside any score entered for it, so the learning outlives the 2 weeks shown.
+        // Keep each estimate beside any score entered for it.
         app.prefs.noteEstimates(nights.mapNotNull { n -> SleepScore.estimate(n)?.let { n.wakeDate() to it } }.toMap())
-        // Scores entered for older nights (sent over from Google Health): read those nights once to learn from.
-        if (!olderNightsRead) {
-            val shown = nights.map { it.wakeDate() }.toSet()
-            val older = app.prefs.sleepScores.first().values.filter { it.estimate == null && it.date !in shown }.map { it.date }.toSet()
-            if (older.isNotEmpty()) {
-                val found = app.engine.nightsEndingOn(s, older).entries.toList()
-                val measured = app.engine.withSoundSleep(s, found.map { it.value }, rules)
-                app.prefs.noteEstimates(
-                    found.zip(measured).mapNotNull { (e, n) -> SleepScore.estimate(n)?.let { e.key to it } }.toMap()
+    }
+
+    /**
+     * For the diagnostics report: each night Google scored the current way, its score beside the
+     * app's estimate and the app's own measures of the night, so where the two part can be seen
+     * night by night. Nights still shown are as shown; older ones are read again (the main sleep
+     * that ended that morning).
+     */
+    suspend fun scoreCheck(): String {
+        val s = settings.value
+        val entries = app.prefs.sleepScores.first().values.filter { it.date >= SleepScore.CURRENT_SINCE }.sortedBy { it.date }
+        val shown = _state.value.nights.associateBy { it.wakeDate() }
+        val older = entries.map { it.date }.filter { it !in shown }.toSet()
+        val read = try {
+            if (older.isEmpty()) emptyMap() else app.engine.nightsEndingOn(s, older)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
+        }
+        return buildString {
+            appendLine("== Sleep scores: Google's and the app's ==")
+            appendLine("night | Google | app | sleep | asleep min | restless min | interrupted min | wake-ups")
+            for (e in entries) {
+                val night = shown[e.date] ?: read[e.date]
+                if (night == null) {
+                    appendLine("${e.date} | ${e.score} | - | no sleep found")
+                    continue
+                }
+                val measures = listOf(
+                    night.asleep.toMinutes(), night.time(SleepStage.RESTLESS).toMinutes(), night.interruptions.toMinutes(),
+                ).joinToString(" | ")
+                val source = if (e.date in shown) "" else " (read)"
+                appendLine(
+                    "${e.date} | ${e.score} | ${SleepScore.estimate(night) ?: "-"} | " +
+                        "${Format.time(night.start)}-${Format.time(night.end)} | $measures | ${night.fullAwakenings}$source",
                 )
             }
-            olderNightsRead = true
         }
     }
 
